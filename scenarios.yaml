@@ -1,0 +1,35 @@
+default:
+  docker_compose_dir: ./oai-cn5g-fed
+  compose_files:
+    - docker-compose.yml
+  network: demo-oai-public-net
+  ue_ip: 12.1.1.2
+  log_dir: ./logs_scenarios
+  data_dir: ./data
+  capture_filter: "sctp or udp port 2152 or tcp port 8080"
+  capture_duration: 15
+
+scenarios:
+  - id: amf_audit
+    name: "Audit Core Network AMF"
+    actions:
+      - type: logs
+        container: oai-amf
+        output: "scenario_amf_audit.log"
+      - type: assert_log_contains
+        container: oai-amf
+        contains:
+          - "Connected"
+          - "5GMM-REGISTERED"
+
+  - id: ping_user_plane
+    name: "Vérification du User Plane avec ping"
+    actions:
+      - type: capture
+        output: "scenario_ping_traffic.pcap"
+        duration: 12
+      - type: docker_exec
+        container: oai-ext-dn
+        command: "ping -c 4 12.1.1.2"
+        output: "scenario_ping_result.log"
+        assert_contains: " 0% packet loss"
